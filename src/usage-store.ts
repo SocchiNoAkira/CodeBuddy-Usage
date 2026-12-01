@@ -35,9 +35,14 @@ interface FileRecord {
 
 interface UsageIndex {
   version: 1;
+  /** 解析器版本：变更时把现存日志从头重扫（增量游标失效） */
+  parser?: number;
   files: Record<string, FileRecord>;
   days: Days;
 }
+
+/** 解析器版本：v2 兼容不补零的月/日/时/分秒（如 2026/12/1 9:5:3） */
+const PARSER_VERSION = 2;
 
 export interface ModelUsage {
   modelId: string;
@@ -139,6 +144,14 @@ export class UsageStore {
       if (parsed?.version === 1 && parsed.days && parsed.files) this.index = parsed;
     } catch {
       /* 首次运行或索引损坏：从空索引开始 */
+    }
+    if (this.index.parser !== PARSER_VERSION) {
+      // 解析器升级：先扣掉旧增量，再把现存日志从头重扫，避免游标停在文件尾而漏掉历史行
+      for (const rec of Object.values(this.index.files)) this.detach(rec);
+      this.index.files = {};
+      this.index.parser = PARSER_VERSION;
+      this.dirty = true;
+      this.scheduleSave();
     }
   }
 

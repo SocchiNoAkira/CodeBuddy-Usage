@@ -50,7 +50,8 @@ export interface ParsedChunk {
   truncated: boolean;
 }
 
-const RE_TS = /^\[(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):(\d{2})\.\d+\]/;
+// 官方日志的月/日/时/分/秒在个位数时不补零（如 2026/12/1 9:5:3），必须容忍 1~2 位
+const RE_TS = /^\[(\d{4})\/(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{1,2}):(\d{1,2})\.\d+\]/;
 const RE_MODEL_ID = /\[CraftInvokableAgent\]\s*\[([0-9a-fA-F]{32})\]/;
 const RE_USAGE_ID = /\[AgentReporter\]\s*\[([0-9a-fA-F]{32})\]/;
 const RE_NAME = /"name":"([^"]{1,80})"/;
